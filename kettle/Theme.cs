@@ -172,16 +172,14 @@ public static class Assets
 {
     public static string PathTo(string relative) => Path.Combine(AppContext.BaseDirectory, "resources", relative);
 
-    // The mascot picture (Poppy, 256 px wide). Loaded once the window exists; the window icon uses the same file.
+    // The mascot picture (Poppy, 256 px wide). Loaded once the window exists; the window icon uses the same file
+    // (set by Raykit's AppWindow.Open in DeskApp).
     private static Texture2D mascot;
     private static bool mascotLoaded;
     public static void LoadMascot()
     {
         string file = PathTo("mascot.png");
         if (!File.Exists(file)) return;
-        Raylib_cs.Image img = Raylib.LoadImage(file);
-        Raylib.SetWindowIcon(img);
-        Raylib.UnloadImage(img);
         mascot = Raylib.LoadTexture(file);
         // The picture is much larger than where it is drawn (26 px in the top bar), so build smaller copies
         // (mipmaps) and blend between them; otherwise the shrunken outline looks jagged.

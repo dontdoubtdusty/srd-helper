@@ -1,12 +1,11 @@
-using System.Runtime.InteropServices;
-
 public class Program
 {
-    // STAThread is needed by the Windows Open dialog.
+    // Reads the command line and starts the window, inside Raykit's crash net (crash.txt next to the exe plus a
+    // message box). STAThread is needed by the Windows Open dialog.
     [STAThread]
     static void Main(string[] args)
     {
-        try
+        Raykit.App.Run("Kettle", DeskApp.Version["Kettle ".Length..], () =>
         {
             // --selftest file: write the chain markdown for a fixed sample and exit (used to compare with the userscript).
             int st = Array.IndexOf(args, "--selftest");
@@ -20,28 +19,8 @@ public class Program
                 else if (!args[i].StartsWith("--")) app.OpenPath = args[i];
             }
             app.Run();
-        }
-        catch (Exception e)
-        {
-            ReportCrash(e);
-        }
+        });
     }
-
-    // There is no console window, so a crash would otherwise close the app without a word.
-    // This saves the error to crash.txt next to the app and shows it in a Windows message box.
-    private static void ReportCrash(Exception e)
-    {
-        string file = Path.Combine(AppContext.BaseDirectory, "crash.txt");
-        string report = $"{DeskApp.Version} crashed at {DateTime.Now}\n\n{e}";
-        try { File.WriteAllText(file, report); }
-        catch (Exception) { file = "(could not be saved)"; }
-
-        const uint ErrorIcon = 0x10;
-        MessageBoxW(IntPtr.Zero, $"{e.Message}\n\nThe details were saved to:\n{file}", "Kettle crashed", ErrorIcon);
-    }
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern int MessageBoxW(IntPtr owner, string text, string caption, uint type);
 }
 
 // A fixed chain run through ChainBuilder, written to a file so it can be compared with the userscript's buildChain.

@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using ImGuiNET;
 using Raylib_cs;
 using rlImGui_cs;
+using Raykit;
 using Color = Raylib_cs.Color;    // System.Windows.Forms (the Open dialog) also has Color and Image
 using Image = Raylib_cs.Image;
 
@@ -10,7 +11,7 @@ using Image = Raylib_cs.Image;
 // (command line, drag and drop, the Open dialog), and runs the optional screenshot test script.
 public sealed class DeskApp
 {
-    public const string Version = "Kettle 0.7.1";
+    public const string Version = "Kettle 0.7.2";
 
     private const float TopH = 44f;
     private const float ListW = 290f;
@@ -25,22 +26,18 @@ public sealed class DeskApp
 
     public unsafe void Run()
     {
-        Raylib.SetConfigFlags(ConfigFlags.ResizableWindow | ConfigFlags.VSyncHint);
-        Raylib.InitWindow(WindowW, WindowH, Version);
-        Raylib.SetWindowMinSize(1000, 600);
+        // Raykit opens the window (Esc does not close it) with Poppy as the icon, and sets up ImGui with no layout file.
+        AppWindow.Open(new WindowOptions
+        {
+            Title = Version, Width = WindowW, Height = WindowH, MinWidth = 1000, MinHeight = 600, Msaa = false,
+            IconPath = Assets.PathTo("mascot.png"),
+        });
         FitWindow();
         Assets.LoadMascot();
-        Raylib.SetExitKey(KeyboardKey.Null);    // Esc must not close the app
-        Raylib.SetTargetFPS(60);
 
-        rlImGui.BeginInitImGui();
-        ImGui.StyleColorsDark();
-        Theme.Use(desk.Settings.Theme);
-        Fonts.Load(Fonts.ScaleOf(desk.Settings.TextSize));
-        rlImGui.EndInitImGui();
-        Fonts.Release();
-        Theme.Apply();
-        ImGui.GetIO().NativePtr->IniFilename = null;    // panels are fixed, so no layout file
+        ImGuiHost.Setup(
+            loadFonts: () => { Theme.Use(desk.Settings.Theme); Fonts.Load(Fonts.ScaleOf(desk.Settings.TextSize)); },
+            applyTheme: () => { Fonts.Release(); Theme.Apply(); });
 
         if (!string.IsNullOrEmpty(OpenPath)) desk.Open(OpenPath);
 
@@ -61,21 +58,18 @@ public sealed class DeskApp
 
             Raylib.BeginDrawing();
             Raylib.ClearBackground(new Color((byte)(Theme.Bg.X * 255), (byte)(Theme.Bg.Y * 255), (byte)(Theme.Bg.Z * 255), (byte)255));
-            rlImGui.Begin();
+            ImGuiHost.Begin();
             DrawPanels();
-            rlImGui.End();
-            Raylib.EndDrawing();
+            ImGuiHost.End();
 
-            if (ShotPath != null && frame == (clickX >= 0 ? 14 : pressAltZ ? 20 : 8))
-            {
-                Image img = Raylib.LoadImageFromScreen();
-                Raylib.ExportImage(img, ShotPath);
-                Raylib.UnloadImage(img);
-                break;
-            }
+            // --shot: save this frame before it is shown, then quit.
+            bool shotNow = ShotPath != null && frame == (clickX >= 0 ? 14 : pressAltZ ? 20 : 8);
+            if (shotNow) Shot.Save(ShotPath!);
+            Raylib.EndDrawing();
+            if (shotNow) break;
         }
 
-        rlImGui.Shutdown();
+        ImGuiHost.Shutdown();
         Raylib.CloseWindow();
     }
 
